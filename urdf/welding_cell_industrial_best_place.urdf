@@ -12,6 +12,7 @@
   <material name="pipe"><color rgba="0.48 0.50 0.53 1"/></material>
   <material name="chalk"><color rgba="0.92 0.92 0.88 1"/></material>
   <material name="copper"><color rgba="0.80 0.45 0.20 1"/></material>
+  <material name="brass"><color rgba="0.78 0.62 0.30 1"/></material>
   <material name="arc"><color rgba="1.0 0.85 0.45 1"/></material>
   <material name="slot"><color rgba="0.25 0.26 0.28 1"/></material>
   <link name="world"/>
@@ -102,7 +103,12 @@
     <visual><origin xyz="0.0800 0.0000 0.0000" rpy="0.0000 0.0000 0.0000"/><geometry><box size="0.07 0.09 0.07"/></geometry><material name="fanuc_black"/></visual>
     <visual><origin xyz="0.2100 0.0000 0.0000" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.022" length="0.2"/></geometry><material name="dark"/></visual>
     <visual><origin xyz="0.1400 0.0300 0.0550" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.012" length="0.25"/></geometry><material name="motor"/></visual>
-    <visual><origin xyz="0.3520 0.0000 -0.0249" rpy="0.0000 2.0174 0.0000"/><geometry><cylinder radius="0.017" length="0.11530845589114443"/></geometry><material name="copper"/></visual>
+    <visual><origin xyz="0.3295 0.0000 -0.0141" rpy="0.0000 2.0174 0.0000"/><geometry><cylinder radius="0.014" length="0.06530845589114445"/></geometry><material name="copper"/></visual>
+    <visual><origin xyz="0.3747 0.0000 -0.0358" rpy="0.0000 2.0174 0.0000"/><geometry><cylinder radius="0.011" length="0.035"/></geometry><material name="brass"/></visual>
+    <visual><origin xyz="0.3972 0.0000 -0.0466" rpy="0.0000 2.0174 0.0000"/><geometry><cylinder radius="0.0008" length="0.015"/></geometry><material name="steel"/></visual>
+    <collision><origin xyz="0.0250 0.0000 0.0000" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.045" length="0.05"/></geometry></collision>
+    <collision><origin xyz="0.0800 0.0000 0.0000" rpy="0.0000 0.0000 0.0000"/><geometry><box size="0.07 0.09 0.07"/></geometry></collision>
+    <collision><origin xyz="0.2100 0.0000 0.0000" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.022" length="0.2"/></geometry></collision>
   </link>
   <joint name="link_6_to_torch" type="fixed">
     <parent link="link_6"/><child link="torch"/>
@@ -127,6 +133,9 @@
     <visual><origin xyz="0.4500 0.5000 -0.0100" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.075" length="0.2"/></geometry><material name="motor"/></visual>
     <visual><origin xyz="0.3500 0.5000 -0.0100" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.08" length="0.03"/></geometry><material name="fanuc_gray"/></visual>
     <visual><origin xyz="0.7000 0.2200 -0.4500" rpy="0.0000 0.0000 0.0000"/><geometry><box size="0.12 0.2 0.16"/></geometry><material name="dark"/></visual>
+    <collision><origin xyz="0.7000 0.5000 -0.4000" rpy="0.0000 0.0000 0.0000"/><geometry><box size="0.3 0.46 0.66"/></geometry></collision>
+    <collision><origin xyz="0.7000 0.5000 -0.0100" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.16" length="0.3"/></geometry></collision>
+    <collision><origin xyz="0.4500 0.5000 -0.0100" rpy="0.0000 1.5708 0.0000"/><geometry><cylinder radius="0.075" length="0.2"/></geometry></collision>
   </link>
   <joint name="world_to_stand" type="fixed">
     <parent link="world"/><child link="positioner_stand"/>
@@ -150,6 +159,9 @@
     <visual><origin xyz="0.0000 0.0200 0.0000" rpy="1.5708 0.0000 0.0000"/><geometry><cylinder radius="0.2" length="0.14"/></geometry><material name="fanuc_yellow"/></visual>
     <visual><origin xyz="0.0000 -0.1650 0.0000" rpy="1.5708 0.0000 0.0000"/><geometry><cylinder radius="0.07" length="0.15"/></geometry><material name="motor"/></visual>
     <visual><origin xyz="0.0000 -0.2500 0.0000" rpy="1.5708 0.0000 0.0000"/><geometry><cylinder radius="0.075" length="0.025"/></geometry><material name="fanuc_gray"/></visual>
+    <collision><origin xyz="0.0000 -0.0200 -0.3000" rpy="0.0000 0.0000 0.0000"/><geometry><box size="0.36 0.3 0.04"/></geometry></collision>
+    <collision><origin xyz="0.0000 -0.0700 -0.0100" rpy="0.0000 0.0000 0.0000"/><geometry><box size="0.5 0.04 0.58"/></geometry></collision>
+    <collision><origin xyz="0.0000 0.0200 0.0000" rpy="1.5708 0.0000 0.0000"/><geometry><cylinder radius="0.2" length="0.14"/></geometry></collision>
   </link>
   <joint name="positioner_joint_1" type="revolute">
     <parent link="positioner_base"/><child link="positioner_link_1"/>
@@ -190,14 +202,61 @@
     <visual><origin xyz="0.1247 -0.0517 0.6100" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.011" length="0.022"/></geometry><material name="dark"/></visual>
     <visual><origin xyz="0.1008 0.0000 0.3750" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.0015" length="0.39"/></geometry><material name="chalk"/></visual>
     <visual><origin xyz="-0.1008 0.0000 0.3750" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.0015" length="0.39"/></geometry><material name="chalk"/></visual>
+    <collision><origin xyz="0.0000 0.0000 -0.0175" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.26" length="0.035"/></geometry></collision>
+    <collision><origin xyz="0.0000 0.0000 0.0175" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.15" length="0.035"/></geometry></collision>
+    <collision><origin xyz="0.1071 0.0585 0.0450" rpy="0.0000 0.0000 0.5000"/><geometry><box size="0.045 0.035 0.05"/></geometry></collision>
+    <collision><origin xyz="-0.1042 0.0635 0.0450" rpy="0.0000 0.0000 2.5944"/><geometry><box size="0.045 0.035 0.05"/></geometry></collision>
+    <collision><origin xyz="-0.0029 -0.1220 0.0450" rpy="0.0000 0.0000 4.6888"/><geometry><box size="0.045 0.035 0.05"/></geometry></collision>
+    <collision><origin xyz="0.0000 0.0000 0.0650" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.08" length="0.13"/></geometry></collision>
+    <collision><origin xyz="0.0000 0.0000 0.1400" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.17" length="0.02"/></geometry></collision>
+    <collision><origin xyz="0.0000 0.0000 0.3750" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.1" length="0.45"/></geometry></collision>
+    <collision><origin xyz="0.0000 0.0000 0.6100" rpy="0.0000 0.0000 0.0000"/><geometry><cylinder radius="0.17" length="0.02"/></geometry></collision>
   </link>
   <joint name="positioner_joint_2" type="revolute">
     <parent link="positioner_link_1"/><child link="positioner_link_2"/>
     <origin xyz="0 0.13 0" rpy="-1.57079633 0 0"/><axis xyz="0 0 1"/>
-    <limit lower="-6.3" upper="6.3" effort="1000" velocity="10"/>
+    <limit lower="-50.0" upper="50.0" effort="1000" velocity="10"/>
   </joint>
 
+  <gazebo reference="link_1">
+    <sensor name="link_1_contact" type="contact">
+      <always_on>true</always_on><update_rate>100</update_rate>
+      <contact><collision>link_1_collision</collision><topic>/welding/contacts</topic></contact>
+    </sensor>
+  </gazebo>
+  <gazebo reference="link_2">
+    <sensor name="link_2_contact" type="contact">
+      <always_on>true</always_on><update_rate>100</update_rate>
+      <contact><collision>link_2_collision</collision><topic>/welding/contacts</topic></contact>
+    </sensor>
+  </gazebo>
+  <gazebo reference="link_3">
+    <sensor name="link_3_contact" type="contact">
+      <always_on>true</always_on><update_rate>100</update_rate>
+      <contact><collision>link_3_collision</collision><topic>/welding/contacts</topic></contact>
+    </sensor>
+  </gazebo>
+  <gazebo reference="link_4">
+    <sensor name="link_4_contact" type="contact">
+      <always_on>true</always_on><update_rate>100</update_rate>
+      <contact><collision>link_4_collision</collision><topic>/welding/contacts</topic></contact>
+    </sensor>
+  </gazebo>
+  <gazebo reference="link_5">
+    <sensor name="link_5_contact" type="contact">
+      <always_on>true</always_on><update_rate>100</update_rate>
+      <contact><collision>link_5_collision</collision><topic>/welding/contacts</topic></contact>
+    </sensor>
+  </gazebo>
+  <gazebo reference="link_6">
+    <sensor name="link_6_contact" type="contact">
+      <always_on>true</always_on><update_rate>100</update_rate>
+      <contact><collision>link_6_collision</collision><collision>link_6_fixed_joint_lump__torch_collision_1</collision><collision>link_6_fixed_joint_lump__torch_collision_2</collision><collision>link_6_fixed_joint_lump__torch_collision_3</collision><topic>/welding/contacts</topic></contact>
+    </sensor>
+  </gazebo>
+
   <gazebo>
+    <self_collide>true</self_collide>
     <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
       <topic>/welding/joint_states</topic>
     </plugin>
@@ -206,8 +265,8 @@
       <topic>/welding/positioner_joint_1/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>0.000000</initial_position>
     </plugin>
     <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
@@ -215,8 +274,8 @@
       <topic>/welding/positioner_joint_2/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>0.000000</initial_position>
     </plugin>
     <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
@@ -224,8 +283,8 @@
       <topic>/welding/joint_1/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>0.000000</initial_position>
     </plugin>
     <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
@@ -233,8 +292,8 @@
       <topic>/welding/joint_2/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>-0.300000</initial_position>
     </plugin>
     <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
@@ -242,8 +301,8 @@
       <topic>/welding/joint_3/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>0.000000</initial_position>
     </plugin>
     <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
@@ -251,8 +310,8 @@
       <topic>/welding/joint_4/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>0.000000</initial_position>
     </plugin>
     <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
@@ -260,8 +319,8 @@
       <topic>/welding/joint_5/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>-1.200000</initial_position>
     </plugin>
     <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
@@ -269,9 +328,10 @@
       <topic>/welding/joint_6/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>0.000000</initial_position>
     </plugin>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
   </gazebo>
 </robot>

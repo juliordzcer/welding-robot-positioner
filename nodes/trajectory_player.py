@@ -53,6 +53,9 @@ class TrajectoryPlayer(Node):
         self.declare_parameter('loop', False)
         self.declare_parameter('bead', True)
         self.declare_parameter('mode', '')
+        # the joints follow velocity commands v = p_gain (q_cmd - q); sending the position
+        # 1/p_gain seconds ahead cancels the lag of that loop
+        self.declare_parameter('lead', 0.05)
         csv = self.get_parameter('csv').value
         self.mode = self.get_parameter('mode').value or (
             'two_axis' if 'two_axis' in os.path.basename(csv) else 'paper')
@@ -70,6 +73,7 @@ class TrajectoryPlayer(Node):
         self.welding = data[:, col['arc']] > 0.5 if 'arc' in col else np.ones(len(self.t), bool)
         self.results = self.summary()
         self.delay = self.get_parameter('start_delay').value
+        self.lead = self.get_parameter('lead').value
         self.loop = self.get_parameter('loop').value
         self.pubs = [self.create_publisher(Float64, f'/welding/{j}/cmd_pos', 10) for j in self.joints]
         self.status_pub = self.create_publisher(String, '/welding/status', 10)
@@ -128,8 +132,9 @@ class TrajectoryPlayer(Node):
         self.state = 'waiting' if tau < 0 else 'running' if tau <= T else 'finished'
         tau = min(max(tau, 0.0), T)
         self.tau = tau
+        tc = min(tau + self.lead, T) if self.state == 'running' else tau
         for k, pub in enumerate(self.pubs):
-            pub.publish(Float64(data=float(np.interp(tau, self.t, self.q[:, k]))))
+            pub.publish(Float64(data=float(np.interp(tc, self.t, self.q[:, k]))))
         if self.state == 'finished' and not self.reported:
             self.reported = True
             r = self.results
@@ -170,7 +175,7 @@ class TrajectoryPlayer(Node):
                 self.bead.update(tau, float(np.interp(tau, self.t, self.q[:, 0])),
                                  float(np.interp(tau, self.t, self.q[:, 1])))
             last = tau
-            time.sleep(0.2)
+            time.sleep(0.05)
 
 
 def main():

@@ -79,7 +79,7 @@ To close everything, press `Ctrl+C` in the terminal. If Gazebo behaves strangely
 | `gui` | `true`, `false` | `true` | Show the Gazebo window |
 | `loop` | `true`, `false` | `false` | Repeat the task by itself when it ends |
 | `panel` | `true`, `false` | `true` | Show the Welding task window |
-| `bead` | `true`, `false` | `true` | Draw the weld bead and the arc |
+| `bead` | `true`, `false` | `true` | Draw the weld bead, the heat tint, the arc light and the sparks |
 | `rviz` | `true`, `false` | `false` | Also open RViz |
 
 For example, the study with both axes:
@@ -169,14 +169,20 @@ The base of the robot is moved on a grid of ±0.3 m around the place of the pape
 
 ### 4. Cell with two robots
 
-A second robot, turned 180°, stands on the other side of the positioner and both robots weld at the same time: first the two flange welds (A and B), then the two longitudinal seams (C and D). Since both robots share the positioner, the flange welds are done in the horizontal position and the longitudinal seams with up to 100° of rotation of the joint face (AWS limits for fillet and groove welds), and the two robots keep at least 100 mm between them. The place of the second robot is chosen from a grid of 15 places by the worst objective of the two robots.
+A second robot, turned 180°, stands on the other side of the positioner and both robots weld at the same time: first the two flange welds (A and B), then the two longitudinal seams (C and D). Since both robots share the positioner, the flange welds are done in the horizontal position and the longitudinal seams with up to 100° of rotation of the joint face (AWS limits for fillet and groove welds), and the arms of the two robots (modeled as capsules) keep at least 50 mm between them. Between seams the robots go home, the positioner turns alone and then the robots approach through retract points, one after the other, so the wrists and torches stay at least 20 mm apart (checked on the meshes). The place of the second robot is chosen from a grid of 15 places by the worst objective of the two robots:
 
-| | f robot 1 | f robot 2 | Tilt φ₁ | Smallest gap between robots |
+| Robot 2 at x [m] | y = 0 | y = 0.25 | y = 0.5 | y = 0.75 | y = 1.0 |
+|---|---|---|---|---|---|
+| 2.2 | −0.906 | −0.670 | −0.611 | −0.606 | −0.611 |
+| 2.4 | −0.905 | −0.910 | −0.816 | −0.673 | −0.603 |
+| 2.6 | −0.741 | **−0.916** | −0.913 | −0.753 | −0.776 |
+
+| | f robot 1 | f robot 2 | Tilt φ₁ | Smallest gap between arms |
 |---|---|---|---|---|
-| A + B | −0.992 | −0.992 | 82° | 105 mm |
+| A + B | −0.992 | −0.992 | 83° | 74 mm |
 | D + C | −0.921 | −0.920 | −77° | 220 mm |
 
-The cycle of one spool drops from 178.5 s to **92.2 s**, about half.
+The cycle of one spool drops from 178.5 s to **94.8 s**, about half.
 
 ![Two robots](media/industrial_twin.png)
 
@@ -193,15 +199,16 @@ The other arguments (`gui`, `loop`, `panel`, `bead`) are the same as for `weldin
 ```bash
 cd ~/ws_comrob2021/src/welding-robot-positioner
 python3 -m comrob2021_welding.industrial config/industrial --layout   # applications 1 to 3, about 9 minutes on 24 threads
-python3 -m comrob2021_welding.twin config/industrial                  # application 4, about 2 hours (--reuse-place: 17 minutes)
+python3 -m comrob2021_welding.twin config/industrial                  # application 4, about 1.5 hours (--reuse-place: 17 minutes)
 python3 scripts/gen_urdf.py --industrial
 python3 -m comrob2021_welding.plots industrial
+python3 scripts/check_collisions.py urdf/welding_cell_industrial_twin.urdf config/industrial/trajectory_twin.csv   # about 8 minutes
 cd ~/ws_comrob2021 && colcon build --symlink-install
 ```
 
 ### Limitations
 
-- The collision check uses points along the wrist and the torch against the cylinders of the part, the flanges, the riser and the chuck, and (two robots) the distance between the wrists. The other links of the robots and the arm of the positioner are not checked.
+- The planner checks the wrist and the torch against the cylinders of the part, the flanges, the riser and the chuck, and (two robots) the whole arms with capsules and the wrists and torches with their meshes. `scripts/check_collisions.py` checks a whole trajectory with the meshes of the URDF, and in Gazebo the contact sensors of every link are reported on `/welding/contacts` by `nodes/collision_monitor.py`. The capsules of the torch do not cover the wire feeder.
 - The longitudinal seams end 50 mm before the flanges so that the torch fits; a real part would need a different torch angle or a second pass for the ends.
 - The weld positions are checked from the geometry only; the welding process (current, wire, gravity on the pool) is not simulated.
 
@@ -215,7 +222,7 @@ cd ~/ws_comrob2021 && colcon build --symlink-install
 4. **Robot.** For each instant, equation (7) gives the pose that the robot must reach, and numerical inverse kinematics gives its six joints.
 5. **Performance.** The translational and rotational manipulabilities (equations 11 to 15) are computed along the task, together with the gap between the torch and the chuck.
 
-The ROS node `trajectory_player.py` reads the trajectory file and sends one position command per joint to Gazebo at 100 Hz, through `ros_gz_bridge`. Gazebo publishes the joint states back, so `robot_state_publisher` and RViz show the same motion. The same node draws the weld bead with Gazebo markers (`comrob2021_welding/bead.py`): a tube along the part of the seam already welded, which turns with the pipe, with its last part glowing and a flickering arc at the torch tip.
+The ROS node `trajectory_player.py` reads the trajectory file and sends one position command per joint to Gazebo at 100 Hz, through `ros_gz_bridge`. Gazebo publishes the joint states back, so `robot_state_publisher` and RViz show the same motion. The same node draws the weld bead with Gazebo markers (`comrob2021_welding/bead.py`): a tube along the part of the seam already welded with a straw and blue heat tint around it, its last part glowing, a chalk line on the part still to weld (industrial cells), and at the torch tip a flickering arc, a point light and sparks. The markers are attached to the workpiece link, so they turn with the positioner without being sent again; only the piece near the torch is updated, 20 times per second. The node sends each position 0.05 s ahead (1/p_gain of the joint controllers), which cancels the lag of their velocity loop. The torch ends in a nozzle 15 mm short of the tool point, with the wire stick-out in between, as in a real torch. The worlds load the `MarkerManager` GUI plugin, which the Gazebo window needs to show markers.
 
 ## Differences from the paper
 
@@ -232,9 +239,12 @@ The ROS node `trajectory_player.py` reads the trajectory file and sends one posi
 |---|---|
 | `comrob2021_welding/planner.py` | Kinematic models, time functions, inverse kinematics and manipulabilities |
 | `comrob2021_welding/plots.py` | Figures of the trajectories, manipulabilities and the study |
-| `comrob2021_welding/bead.py` | Weld bead and arc drawn with Gazebo markers |
+| `comrob2021_welding/bead.py` | Weld bead, heat tint, seam line, arc light and sparks drawn in Gazebo |
 | `scripts/gen_urdf.py` | Writes `urdf/welding_cell.urdf` (robot, torch, positioner and pipe) |
 | `nodes/trajectory_player.py` | ROS 2 node that plays the trajectories in Gazebo and reports the results |
+| `nodes/collision_monitor.py` | Reports the contacts between links in Gazebo |
+| `comrob2021_welding/collisions.py` | Collision check of a trajectory with the meshes of the URDF (`scripts/check_collisions.py`) |
+| `comrob2021_welding/gz_world.py` | Embeds the cell in the Gazebo world so that the contact sensors work |
 | `nodes/control_panel.py` | Welding task window with the results and the Restart button |
 | `launch/welding.launch.py` | Starts Gazebo, the bridge and the nodes |
 | `urdf/welding_cell.urdf` | Robot, torch, positioner and workpiece |

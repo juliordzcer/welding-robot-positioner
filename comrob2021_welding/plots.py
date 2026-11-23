@@ -133,7 +133,7 @@ def industrial(cfg='config/industrial', out='media'):
         ax[0].set_xlabel('t [s]')
         ax[0].grid(alpha=0.3)
         ax[0].legend(fontsize=7, ncol=2, loc='lower right')
-        ax[0].set_title('Two robots: manipulabilities while welding', fontsize=10)
+        ax[0].set_title('Two robots: manipulabilities while welding', fontsize=10, pad=16)
         labels = ['one robot,\nnaive order', 'one robot,\nbest order', 'two robots']
         vals = [summ['best_place']['naive_cycle_s'], summ['best_place']['cycle_s'], summ['twin']['cycle_s']]
         ax[1].bar(labels, vals, color=['#9aa5b8', '#5e81ac', '#a3be8c'])

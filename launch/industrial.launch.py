@@ -14,6 +14,8 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
+from comrob2021_welding.gz_world import embed
+
 
 def nodes(context):
     share = get_package_share_directory('comrob2021_welding')
@@ -22,7 +24,8 @@ def nodes(context):
     place = LaunchConfiguration('place').perform(context)
     name = 'twin' if cell == 'twin' else place
     csv = os.path.join(cfg, f'trajectory_{name}.csv')
-    with open(os.path.join(share, 'urdf', f'welding_cell_industrial_{name}.urdf')) as f:
+    urdf_path = os.path.join(share, 'urdf', f'welding_cell_industrial_{name}.urdf')
+    with open(urdf_path) as f:
         urdf = f.read()
     with open(csv) as f:
         header = f.readline().strip().split(',')
@@ -32,17 +35,17 @@ def nodes(context):
     gui = LaunchConfiguration('gui')
     world = LaunchConfiguration('world').perform(context) or os.path.join(
         share, 'worlds', 'welding_cell_twin.sdf' if cell == 'twin' else 'welding_cell.sdf')
+    if LaunchConfiguration('spawn').perform(context) == 'true':    # cell inside the world (see gz_world.py)
+        world = embed(world, urdf_path)
     gz = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
             get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')),
         launch_arguments={'gz_args': [PythonExpression(["'-r ' if '", gui, "' == 'true' else '-r -s --headless-rendering '"]),
                                       world],
                           'on_exit_shutdown': 'true'}.items())
-    spawn = Node(package='ros_gz_sim', executable='create', output='screen',
-                 condition=IfCondition(LaunchConfiguration('spawn')),
-                 arguments=['-name', 'welding_cell', '-topic', 'robot_description'])
     bridge_args = ['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
-                   '/welding/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model']
+                   '/welding/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
+                   '/welding/contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts']
     bridge_args += [f'/welding/{j}/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double' for j in joints]
     bridge = Node(package='ros_gz_bridge', executable='parameter_bridge', arguments=bridge_args,
                   remappings=[('/welding/joint_states', '/joint_states')], parameters=[sim])
@@ -51,9 +54,11 @@ def nodes(context):
     player = Node(package='comrob2021_welding', executable='trajectory_player.py', output='screen',
                   parameters=[sim, {'loop': LaunchConfiguration('loop'), 'bead': LaunchConfiguration('bead'),
                                      'csv': csv, 'mode': f'industrial ({name})'}])
+    monitor = Node(package='comrob2021_welding', executable='collision_monitor.py', output='screen',
+                   parameters=[sim])
     panel = Node(package='comrob2021_welding', executable='control_panel.py',
                  condition=IfCondition(LaunchConfiguration('panel')))
-    return [gz, spawn, bridge, rsp, player, panel]
+    return [gz, bridge, rsp, player, monitor, panel]
 
 
 def generate_launch_description():

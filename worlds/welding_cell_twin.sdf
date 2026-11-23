@@ -27,9 +27,10 @@
         <background_color>0.55 0.58 0.62</background_color>
         <camera_pose>-1.4 -3.4 1.35 0 0.3 1.1</camera_pose>
       </plugin>
-      <plugin filename="GzSceneManager" name="Scene Manager"><gz-gui><property key="state" type="string">floating</property><property type="bool" key="showTitleBar">false</property></gz-gui></plugin>
-      <plugin filename="InteractiveViewControl" name="Interactive view control"><gz-gui><property key="state" type="string">floating</property><property type="bool" key="showTitleBar">false</property></gz-gui></plugin>
-      <plugin filename="CameraTracking" name="Camera Tracking"><gz-gui><property key="state" type="string">floating</property><property type="bool" key="showTitleBar">false</property></gz-gui></plugin>
+      <plugin filename="GzSceneManager" name="Scene Manager"><gz-gui><property key="resizable" type="bool">false</property><property key="width" type="double">5</property><property key="height" type="double">5</property><property key="state" type="string">floating</property><property type="bool" key="showTitleBar">false</property></gz-gui></plugin>
+      <plugin filename="MarkerManager" name="Marker manager"><gz-gui><property key="resizable" type="bool">false</property><property key="width" type="double">5</property><property key="height" type="double">5</property><property key="state" type="string">floating</property><property type="bool" key="showTitleBar">false</property></gz-gui></plugin>
+      <plugin filename="InteractiveViewControl" name="Interactive view control"><gz-gui><property key="resizable" type="bool">false</property><property key="width" type="double">5</property><property key="height" type="double">5</property><property key="state" type="string">floating</property><property type="bool" key="showTitleBar">false</property></gz-gui></plugin>
+      <plugin filename="CameraTracking" name="Camera Tracking"><gz-gui><property key="resizable" type="bool">false</property><property key="width" type="double">5</property><property key="height" type="double">5</property><property key="state" type="string">floating</property><property type="bool" key="showTitleBar">false</property></gz-gui></plugin>
       <plugin filename="WorldControl" name="World control">
         <gz-gui><title>World control</title><property type="bool" key="showTitleBar">false</property><property type="bool" key="resizable">false</property><property type="double" key="height">72</property><property type="double" key="z">1</property><property type="string" key="state">floating</property>
           <anchors target="3D View"><line own="left" target="left"/><line own="bottom" target="bottom"/></anchors></gz-gui>
@@ -114,7 +115,9 @@
     <include><name>cabinet_yellow</name><pose>3.3 2.95 -0.75 0 0 3.14</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/MetalCabinetYellow</uri></include>
     <include><name>extinguisher</name><pose>3.0 3.3 -0.75 0 0 0</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Fire%20Extinguisher</uri></include>
     <include><name>rack</name><pose>-2.4 2.88 -0.75 0 0 0</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pallet_Rack_Section</uri></include>
-    <include><name>pallet</name><pose>3.6 -1.4 -0.75 0 0 1.5708</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Euro%20pallet</uri></include>
+    <!-- the rack section has uprights on one end only: a second copy turned 180° closes the other end -->
+    <include><name>rack_end</name><pose>-2.4 2.88 -0.75 0 0 3.14159</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pallet_Rack_Section</uri></include>
+    <include><name>pallet</name><pose>3.3 -1.4 -0.75 0 0 1.5708</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Euro%20pallet</uri></include>
     <include><name>pallet_jack</name><pose>3.6 1.0 -0.75 0 0 0</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Pallet_Jack</uri></include>
     <include><name>table</name><pose>-1.9 0.4 -0.75 0 0 1.57</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Table</uri></include>
     <include><name>shelf</name><pose>1.4 3.0 -0.75 0 0 0</pose><uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/SquareShelf</uri></include>

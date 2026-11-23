@@ -278,10 +278,16 @@ def ptp_time(a, b):
     return float(np.max(np.maximum(2 * D / V_MAX, np.sqrt(2 * np.pi * D / A_MAX))))
 
 
-def retracted(q, phi1, phi2, base):
-    """Robot joints with the torch moved RETRACT back along its axis."""
+def retracted(q, phi1, phi2, base, dist=RETRACT, away=False):
+    """Robot joints with the torch moved dist back along its axis or, with away,
+    up and towards the robot base (45 deg)."""
     T = base_frame(base) @ pl.fk_tool(q)
-    T[:3, 3] -= RETRACT * T[:3, 2]
+    if away:
+        h = base_frame(base)[:2, 3] - T[:2, 3]
+        u = np.r_[h / np.linalg.norm(h), 1.0] / np.sqrt(2)
+        T[:3, 3] += dist * u
+    else:
+        T[:3, 3] -= dist * T[:3, 2]
     qr, ok = pl.ik(np.linalg.inv(base_frame(base)) @ T, q)
     if not ok:
         raise RuntimeError('retract IK failed')

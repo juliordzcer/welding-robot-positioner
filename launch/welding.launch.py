@@ -3,11 +3,13 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
+
+from comrob2021_welding.gz_world import embed
 
 JOINTS = ['positioner_joint_1', 'positioner_joint_2'] + [f'joint_{i}' for i in range(1, 7)]
 
@@ -19,19 +21,21 @@ def generate_launch_description():
     gui = LaunchConfiguration('gui')
     sim = {'use_sim_time': True}
 
-    gz = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(
-            get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')),
-        launch_arguments={'gz_args': [PythonExpression(["'-r ' if '", gui, "' == 'true' else '-r -s --headless-rendering '"]),
-                                      LaunchConfiguration('world')],
-                          'on_exit_shutdown': 'true'}.items())
-
-    spawn = Node(package='ros_gz_sim', executable='create', output='screen',
-                 condition=IfCondition(LaunchConfiguration('spawn')),
-                 arguments=['-name', 'welding_cell', '-topic', 'robot_description'])
+    def gz(context):
+        # spawn:=true puts the cell into the world (contact sensors need it, see gz_world.py)
+        world = LaunchConfiguration('world').perform(context)
+        if LaunchConfiguration('spawn').perform(context) == 'true':
+            world = embed(world, os.path.join(share, 'urdf', 'welding_cell.urdf'))
+        return [IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(
+                get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')),
+            launch_arguments={'gz_args': [PythonExpression(["'-r ' if '", gui, "' == 'true' else '-r -s --headless-rendering '"]),
+                                          world],
+                              'on_exit_shutdown': 'true'}.items())]
 
     bridge_args = ['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
-                   '/welding/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model']
+                   '/welding/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model',
+                   '/welding/contacts@ros_gz_interfaces/msg/Contacts[gz.msgs.Contacts']
     bridge_args += [f'/welding/{j}/cmd_pos@std_msgs/msg/Float64]gz.msgs.Double' for j in JOINTS]
     bridge = Node(package='ros_gz_bridge', executable='parameter_bridge', arguments=bridge_args,
                   remappings=[('/welding/joint_states', '/joint_states')], parameters=[sim])
@@ -43,6 +47,9 @@ def generate_launch_description():
                   parameters=[sim, {'loop': LaunchConfiguration('loop'),
                                      'bead': LaunchConfiguration('bead'),
                                      'csv': LaunchConfiguration('trajectory')}])
+
+    monitor = Node(package='comrob2021_welding', executable='collision_monitor.py', output='screen',
+                   parameters=[sim])
 
     panel = Node(package='comrob2021_welding', executable='control_panel.py',
                  condition=IfCondition(LaunchConfiguration('panel')))
@@ -63,5 +70,5 @@ def generate_launch_description():
             os.path.join(share, 'config', ''),
             PythonExpression(["'trajectory.csv' if '", LaunchConfiguration('mode'),
                               "' == 'paper' else 'trajectory_two_axis.csv'"])]),
-        gz, spawn, bridge, rsp, player, panel, rviz,
+        OpaqueFunction(function=gz), bridge, rsp, player, monitor, panel, rviz,
     ])

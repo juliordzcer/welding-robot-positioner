@@ -31,6 +31,11 @@ def vis(geom, mat, xyz=(0, 0, 0), rpy=(0, 0, 0)):
             f'<material name="{mat}"/></visual>')
 
 
+def col(v):
+    """Collision element with the geometry and origin of the visual v."""
+    return v.replace('<visual>', '<collision>').replace('</visual>', '</collision>').split('<material')[0] + '</collision>'
+
+
 def box(x, y, z):
     return f'<box size="{x} {y} {z}"/>'
 
@@ -39,8 +44,10 @@ def cyl(r, h):
     return f'<cylinder radius="{r}" length="{h}"/>'
 
 
-def link(name, visuals, m=1.0, i=0.01):
-    return f'  <link name="{name}">\n    {inertial(m, i)}\n' + '\n'.join(visuals) + '\n  </link>'
+def link(name, visuals, m=1.0, i=0.01, solid=()):
+    """solid: indices of the visuals that also get a collision element."""
+    return (f'  <link name="{name}">\n    {inertial(m, i)}\n' + '\n'.join(visuals) +
+            ''.join('\n' + col(visuals[k]) for k in solid) + '\n  </link>')
 
 
 def joint(name, parent, child, xyz, rpy=(0, 0, 0), jtype='fixed', axis=None, lim=None):
@@ -56,7 +63,7 @@ MATERIALS = {
     'fanuc_black': '0.12 0.12 0.12 1', 'steel': '0.66 0.68 0.70 1',
     'dark': '0.20 0.21 0.23 1', 'motor': '0.08 0.08 0.09 1',
     'pipe': '0.48 0.50 0.53 1', 'chalk': '0.92 0.92 0.88 1',
-    'copper': '0.80 0.45 0.20 1', 'arc': '1.0 0.85 0.45 1', 'slot': '0.25 0.26 0.28 1',
+    'copper': '0.80 0.45 0.20 1', 'brass': '0.78 0.62 0.30 1', 'arc': '1.0 0.85 0.45 1', 'slot': '0.25 0.26 0.28 1',
 }
 
 
@@ -85,6 +92,20 @@ def robot(base=(0.0, 0.0), prefix='', yaw=0.0):
     return out
 
 
+def _neck():
+    """Gooseneck, nozzle and 15 mm of wire stick-out ending at the tip: (radius, length, material, centre)."""
+    a, tip = (0.300, 0.0, 0.0), (0.404, 0.0, -0.0498)
+    u = [t - s for s, t in zip(a, tip)]
+    n = math.hypot(u[0], u[2])
+    u = [c / n for c in u]
+    parts, s0 = [], 0.0
+    for r, s1, m in ((0.014, n - 0.050, 'copper'), (0.011, n - 0.015, 'brass'), (0.0008, n, 'steel')):
+        mid = 0.5 * (s0 + s1)
+        parts.append((r, s1 - s0, m, tuple(round(a[i] + mid * u[i], 5) for i in range(3))))
+        s0 = s1
+    return parts
+
+
 def torch(prefix=''):
     # tip 0.404 m ahead of the flange and 0.0498 m below, bent 22 deg (Fig. 2)
     neck_len = math.hypot(0.104, 0.0498)
@@ -94,8 +115,8 @@ def torch(prefix=''):
                        vis(box(0.07, 0.09, 0.07), 'fanuc_black', (0.08, 0, 0.0)),
                        vis(cyl(0.022, 0.20), 'dark', (0.21, 0, 0), (0, PI2, 0)),
                        vis(cyl(0.012, 0.25), 'motor', (0.14, 0.03, 0.055), (0, PI2, 0)),
-                       vis(cyl(0.017, neck_len), 'copper', (0.352, 0, -0.0249), (0, neck_pitch, 0))],
-             0.5, 0.001),
+                       *[vis(cyl(r, l), m, c, (0, neck_pitch, 0)) for r, l, m, c in _neck()]],
+             0.5, 0.001, solid=(0, 1, 2)),
         joint(prefix + 'link_6_to_torch', prefix + 'link_6', prefix + 'torch', (0, 0, 0)),
         link(prefix + 'torch_tip', [vis('<sphere radius="0.006"/>', 'arc')], 0.01, 1e-5),
         joint(prefix + 'torch_to_tip', prefix + 'torch', prefix + 'torch_tip', (0.404, 0, -0.0498), (3.14159265, -1.18682389, 0)),
@@ -154,7 +175,7 @@ def positioner(workpiece='helix', tilt=2.0):
         vis(cyl(0.08, 0.03), 'fanuc_gray', (0.35, 0.50, -0.01), (0, PI2, 0)),
         vis(box(0.12, 0.20, 0.16), 'dark', (0.70, 0.22, -0.45)),                  # junction box
     ]
-    out.append(link('positioner_stand', base))
+    out.append(link('positioner_stand', base, solid=(1, 3, 5)))
     out.append(joint('world_to_stand', 'world', 'positioner_stand', (0, 0, 0)))
     out.append(link('positioner_base', []))
     out.append(joint('stand_to_base', 'world', 'positioner_base', (1.2, 0.5, -0.01), (PI2, 0, PI2)))
@@ -169,7 +190,7 @@ def positioner(workpiece='helix', tilt=2.0):
         vis(cyl(0.07, 0.15), 'motor', (0, -0.165, 0), (PI2, 0, 0)),               # rotation servo
         vis(cyl(0.075, 0.025), 'fanuc_gray', (0, -0.25, 0), (PI2, 0, 0)),
     ]
-    out.append(link('positioner_link_1', arm, 5, 0.1))
+    out.append(link('positioner_link_1', arm, 5, 0.1, solid=(1, 2, 5)))
     out.append(joint('positioner_joint_1', 'positioner_base', 'positioner_link_1', (0, 0, 0),
                      jtype='revolute', axis='0 0 1', lim=(-tilt, tilt)))
     # faceplate, chuck and workpiece. Frame m2 = frame k of the workpiece (z = pipe axis).
@@ -182,10 +203,12 @@ def positioner(workpiece='helix', tilt=2.0):
         a = 2 * math.pi * k / 3 + 0.5
         plate.append(vis(box(0.045, 0.035, 0.05), 'steel',
                          (0.122 * math.cos(a), 0.122 * math.sin(a), 0.045), (0, 0, a)))
+    solid = [0, 5, 6, 7, 8]                                                       # faceplate, chuck, jaws
     plate += helix_pipe() if workpiece == 'helix' else spool()
-    out.append(link('positioner_link_2', plate, 5, 0.1))
+    solid += [9] if workpiece == 'helix' else [9, 10, 11, 12]                     # pipe (riser, flanges)
+    out.append(link('positioner_link_2', plate, 5, 0.1, solid))
     out.append(joint('positioner_joint_2', 'positioner_link_1', 'positioner_link_2', (0, 0.130, 0),
-                     (-PI2, 0, 0), jtype='revolute', axis='0 0 1', lim=(-6.3, 6.3)))
+                     (-PI2, 0, 0), jtype='revolute', axis='0 0 1', lim=(-50.0, 50.0)))   # endless rotation table
     return out
 
 
@@ -200,11 +223,28 @@ def gazebo(init, names=None):
       <topic>/welding/{n}/cmd_pos</topic>
       <use_velocity_commands>true</use_velocity_commands>
       <p_gain>20</p_gain>
-      <cmd_max>6</cmd_max>
-      <cmd_min>-6</cmd_min>
+      <cmd_max>13</cmd_max>
+      <cmd_min>-13</cmd_min>
       <initial_position>{v:.6f}</initial_position>
     </plugin>''')
-    return '  <gazebo>\n' + '\n'.join(pl) + '\n  </gazebo>'
+    pl.append('    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>')
+    return '  <gazebo>\n    <self_collide>true</self_collide>\n' + '\n'.join(pl) + '\n  </gazebo>'
+
+
+def contact_sensors(prefix=''):
+    """Contact sensor on every moving link of a robot, all on /welding/contacts."""
+    out = []
+    for i in range(1, 7):
+        n = f'{prefix}link_{i}'
+        cols = [f'{n}_collision'] + ([f'{n}_fixed_joint_lump__{prefix}torch_collision_{k}' for k in (1, 2, 3)]
+                                     if i == 6 else [])
+        out.append(f'''  <gazebo reference="{n}">
+    <sensor name="{n}_contact" type="contact">
+      <always_on>true</always_on><update_rate>100</update_rate>
+      <contact>{''.join(f'<collision>{c}</collision>' for c in cols)}<topic>/welding/contacts</topic></contact>
+    </sensor>
+  </gazebo>''')
+    return out
 
 
 def write(csv, out, base=(0.0, 0.0), workpiece='helix', tilt=2.0, note=None, robot2=None):
@@ -215,9 +255,9 @@ def write(csv, out, base=(0.0, 0.0), workpiece='helix', tilt=2.0, note=None, rob
         n for n in header if n.startswith('joint_') or n.startswith('r2_joint_')]
     init = [d[header.index('phi1')], d[header.index('phi2')]] + [d[header.index(n)] for n in names[2:]]
     mats = '\n'.join(f'  <material name="{k}"><color rgba="{v}"/></material>' for k, v in MATERIALS.items())
-    parts = [robot(base), torch(), positioner(workpiece, tilt)]
+    parts = [robot(base), torch(), positioner(workpiece, tilt), contact_sensors()]
     if robot2 is not None:                       # second robot facing the first one
-        parts += [robot(robot2, 'r2_', math.pi), torch('r2_')]
+        parts += [robot(robot2, 'r2_', math.pi), torch('r2_'), contact_sensors('r2_')]
     body = '\n\n'.join('\n'.join(p) for p in parts)
     note = note or ('Welding cell of the paper "Optimal Motions of a\n     Welding Robot for Cooperative '
                     'Tasks with a 2 DOF Positioner" (COMRob 2021).')
