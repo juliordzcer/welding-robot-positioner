@@ -184,6 +184,8 @@ A second robot, turned 180°, stands on the other side of the positioner and bot
 
 The cycle of one spool drops from 178.5 s to **94.8 s**, about half.
 
+![Two robots welding the spool in Gazebo](media/industrial_twin.gif)
+
 ![Two robots](media/industrial_twin.png)
 
 ### Running and computing again
